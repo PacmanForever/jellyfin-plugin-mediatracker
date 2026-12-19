@@ -1,5 +1,8 @@
 name: Compatibility check
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -9,7 +12,7 @@ on:
       - Jellyfin.Plugin.MediaTracker/Jellyfin.Plugin.MediaTracker.csproj
       - Jellyfin.Plugin.MediaTracker.Tests/Jellyfin.Plugin.MediaTracker.Tests.csproj
   schedule:
-    # run once per day at 04:17 UTC (06:17 Europe/Madrid during CEST, 05:17 during CET)
+    # Run daily at 04:17 UTC.
     - cron: '17 4 * * *'
   workflow_dispatch: {}
 
@@ -42,3 +45,44 @@ jobs:
 
       - name: Run tests (exclude integration)
         run: dotnet test --no-build --verbosity minimal --filter "Category!=Integration"
+
+  heartbeat:
+    name: Keep scheduled workflow active
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Record repository activity every 45 days
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          branch=automation/compatibility-workflow-heartbeat
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch origin "refs/heads/$branch"
+            last_heartbeat="$(git log -1 --format=%ct FETCH_HEAD)"
+            now="$(date -u +%s)"
+            if (( now - last_heartbeat < 45 * 24 * 60 * 60 )); then
+              echo "Heartbeat is less than 45 days old"
+              exit 0
+            fi
+            git switch --force-create "$branch" FETCH_HEAD
+          else
+            status=$?
+            if (( status != 2 )); then
+              exit "$status"
+            fi
+            git switch --orphan "$branch"
+            git read-tree --empty
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keep compatibility workflow active"
+          git push origin "HEAD:refs/heads/$branch"

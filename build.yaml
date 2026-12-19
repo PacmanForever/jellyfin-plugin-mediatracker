@@ -1,8 +1,8 @@
 ---
 name: "MediaTracker"
 guid: "c4772eae-799e-490d-abff-4de21f99c95e"
-version: "2.0.0.10"
-targetAbi: "12.2.0.0"
+version: "2.0.0.11"
+targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "MediaTracker scrobbler"
 description: "MediaTracker scrobbler"
@@ -11,4 +11,4 @@ owner: "bonukai"
 artifacts:
   - "Jellyfin.Plugin.MediaTracker.dll"
 changelog: |-
-  - "Harden playback reporting and plugin configuration"
+  - "Add support for Jellyfin 12.4"
